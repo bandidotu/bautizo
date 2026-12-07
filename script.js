@@ -234,12 +234,35 @@ document.addEventListener('DOMContentLoaded', () => {
 // ══════════════════════════════
 //  CONFIRMACIÓN DE ASISTENCIA / INASISTENCIA
 // ══════════════════════════════
+// Fecha límite para confirmar: hasta el final del 1 de Diciembre de 2026.
+// (mes 11 = Diciembre porque JavaScript cuenta los meses desde 0)
+const FECHA_LIMITE = new Date(2026, 11, 1, 23, 59, 59);
+
+function confirmacionCerrada() {
+  return Date.now() > FECHA_LIMITE.getTime();
+}
+
+// Pasada la fecha límite: se ocultan los botones y formularios y se muestra solo un mensaje.
+//  - Si la persona confirmó asistencia en este dispositivo → "Ahí nos vemos"
+//  - Todos los demás (no asistirán o no respondieron)      → "¡Te extrañaremos!"
+function aplicarCierre() {
+  document.getElementById('attend-section').style.display = 'none';
+  document.getElementById('no-attend-section').style.display = 'none';
+  document.getElementById('rsvp-cerrado').style.display = 'block';
+
+  const confirmo = localStorage.getItem('bautizo_asist') === 'true';
+  document.getElementById('cerrado-si').style.display = confirmo ? 'block' : 'none';
+  document.getElementById('cerrado-no').style.display = confirmo ? 'none' : 'block';
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  if (confirmacionCerrada()) { aplicarCierre(); return; }
   if (localStorage.getItem('bautizo_asist') === 'true') mostrarExito();
   if (localStorage.getItem('bautizo_noasist') === 'true') mostrarExitoNo();
 });
 
 function mostrarForm() {
+  if (confirmacionCerrada()) { aplicarCierre(); return; }
   document.getElementById('action-buttons').style.display = 'none';
   document.getElementById('confirm-form').style.display = 'block';
   document.getElementById('nombre_familia').focus();
@@ -249,6 +272,7 @@ function cancelarForm() {
   document.getElementById('confirm-form').style.display = 'none';
 }
 function mostrarNoAsist() {
+  if (confirmacionCerrada()) { aplicarCierre(); return; }
   document.getElementById('attend-section').style.display = 'none';
   document.getElementById('no-attend-section').style.display = 'block';
 }
@@ -259,6 +283,7 @@ function regresarAsist() {
 
 async function enviarAsist(e) {
   e.preventDefault();
+  if (confirmacionCerrada()) { aplicarCierre(); return; }
   const btn = document.getElementById('btn-confirmar');
   btn.textContent = 'Enviando...';
   try {
@@ -281,6 +306,7 @@ async function enviarAsist(e) {
 
 async function enviarNoAsist(e) {
   e.preventDefault();
+  if (confirmacionCerrada()) { aplicarCierre(); return; }
   try {
     const r = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
